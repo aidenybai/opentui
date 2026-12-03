@@ -18,6 +18,24 @@ function createObject(id: string, x: number, y: number, width: number, height: n
 }
 
 describe("getObjectsInViewport", () => {
+  test("keeps spanning objects behind long runs of offscreen siblings", () => {
+    for (const direction of ["column", "row"] as const) {
+      for (const gap of [49, 50, 51, 100]) {
+        const row = direction === "row"
+        const objects = [createObject("spanning", 0, 0, row ? 200 : 10, row ? 10 : 200)]
+        for (let i = 1; i <= gap; i++) {
+          objects.push(createObject(`gap-${i}`, row ? i : 0, row ? 0 : i, 1, 1))
+        }
+        objects.push(createObject("inside", row ? 150 : 0, row ? 0 : 150, 1, 1))
+        const viewport = { x: row ? 150 : 0, y: row ? 0 : 150, width: 10, height: 10 }
+        expect(getObjectsInViewport(viewport, objects, direction, 0, 0).map((o) => o.id)).toEqual([
+          "spanning",
+          "inside",
+        ])
+      }
+    }
+  })
+
   describe("basic functionality", () => {
     test("returns empty array for empty input", () => {
       const viewport: ViewportBounds = { x: 0, y: 0, width: 100, height: 100 }
